@@ -1,0 +1,11 @@
+# Secretos y datos locales
+.env
+
+# Grabaciones (nunca versionar el video)
+storage/
+mqtt/data/
+
+# Base de datos y caché de Frigate
+config/*.db
+config/*.db-*
+config/model_cache/

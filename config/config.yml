@@ -1,0 +1,259 @@
+# ==============================================================================
+# ONVIFRec — Configuración de Frigate para 9 cámaras XMEye (ONVIF/RTSP)
+# ==============================================================================
+#
+# FORMATO DE URL RTSP EN CÁMARAS XMEye (chipset XM / DVRIP):
+#   Stream principal (alta calidad):
+#     rtsp://USUARIO:PASSWORD@IP:554/user=USUARIO&password=PASSWORD&channel=1&stream=0.sdp
+#   Substream (baja calidad, para detección):
+#     rtsp://USUARIO:PASSWORD@IP:554/user=USUARIO&password=PASSWORD&channel=1&stream=1.sdp
+#
+#   Formatos ALTERNATIVOS según firmware (si el de arriba no conecta, prueba):
+#     rtsp://USUARIO:PASSWORD@IP:554/cam/realmonitor?channel=1&subtype=0
+#     rtsp://USUARIO:PASSWORD@IP:554/live/ch00_0
+#
+#   Verifica la URL exacta con ONVIF Device Manager o VLC antes de las 9.
+#   El puerto ONVIF suele ser 8899 en cámaras XMEye; RTSP es 554.
+# ==============================================================================
+
+mqtt:
+  enabled: True
+  host: mqtt
+  port: 1883
+  topic_prefix: frigate
+  # user: onvifrec          # descomenta si activas auth en mosquitto
+  # password: TuPasswordMQTT
+
+# ─── Detectores de objetos (IA) ───
+# CPU funciona pero consume; si tienes Google Coral o iGPU Intel, cámbialo.
+detectors:
+  cpu1:
+    type: cpu
+    num_threads: 3
+# Ejemplo con Coral USB (recomendado para 9 cámaras):
+#   coral:
+#     type: edgetpu
+#     device: usb
+# Ejemplo con iGPU Intel (OpenVINO):
+#   ov:
+#     type: openvino
+#     device: GPU
+
+# ─── go2rtc: un único enlace a cada cámara (ahorra conexiones/CPU) ───
+go2rtc:
+  streams:
+    cam1_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.101:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam1_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.101:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam2_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.102:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam2_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.102:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam3_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.103:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam3_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.103:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam4_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.104:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam4_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.104:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam5_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.105:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam5_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.105:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam6_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.106:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam6_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.106:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam7_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.107:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam7_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.107:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam8_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.108:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam8_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.108:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+    cam9_main:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.109:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=0.sdp"
+    cam9_sub:
+      - "rtsp://admin:{FRIGATE_RTSP_PASSWORD}@192.168.1.109:554/user=admin&password={FRIGATE_RTSP_PASSWORD}&channel=1&stream=1.sdp"
+
+# ─── Grabación ───
+record:
+  enabled: True
+  sync_recordings: True        # se entera de lo que borra disk-janitor
+  # "Infinito": retención muy alta; el LÍMITE REAL es el ESPACIO del disco,
+  # gestionado por disk-janitor (borra lo más antiguo al llegar al umbral).
+  continuous:
+    days: 3650                 # 24/7 continuo (bucle por espacio via janitor)
+  motion:
+    days: 3650                 # segmentos con movimiento
+  alerts:
+    retain:
+      days: 3650
+      mode: motion
+  detections:
+    retain:
+      days: 3650
+      mode: motion
+
+# ─── Detección de audio (RUIDOS FUERTES) ───
+# Genera eventos cuando detecta sonidos (voz, ladridos, alarmas, cristales, etc.)
+audio:
+  enabled: True
+  max_not_heard: 30            # seg. sin sonido para cerrar el evento de audio
+  min_volume: 500              # umbral de volumen (sube para "solo ruidos fuertes")
+  listen:
+    - bark          # ladrido
+    - fire_alarm    # alarma de incendio
+    - scream        # grito
+    - speech        # voz/habla
+    - yell          # grito/chillido
+    - glass         # rotura de cristal
+    - crying_sobbing
+
+# ─── Detección de objetos (para eventos por movimiento inteligente) ───
+objects:
+  track:
+    - person
+    - car
+    - dog
+    - cat
+
+# ─── Plantilla común aplicada a TODAS las cámaras ───
+#   record  = stream principal (calidad alta)
+#   detect  = substream (baja resolución -> menos CPU para IA)
+#   audio   = stream principal (el que lleva sonido)
+cameras:
+  cam1:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam1_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam1_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+    motion:
+      threshold: 25
+      contour_area: 30
+
+  cam2:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam2_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam2_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam3:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam3_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam3_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam4:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam4_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam4_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam5:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam5_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam5_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam6:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam6_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam6_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam7:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam7_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam7_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam8:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam8_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam8_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+  cam9:
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/cam9_main
+          input_args: preset-rtsp-restream
+          roles: [record, audio]
+        - path: rtsp://127.0.0.1:8554/cam9_sub
+          input_args: preset-rtsp-restream
+          roles: [detect]
+    detect:
+      width: 640
+      height: 480
+      fps: 5
+
+# ─── Versión del esquema de configuración ───
+version: 0.14

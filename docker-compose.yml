@@ -1,0 +1,63 @@
+services:
+  # ─────────────────────────────────────────────────────────────
+  # Frigate NVR — motor de grabación (graba, detecta, UI web, API)
+  # ─────────────────────────────────────────────────────────────
+  frigate:
+    container_name: onvifrec-frigate
+    image: ghcr.io/blakeblackshear/frigate:stable
+    restart: unless-stopped
+    stop_grace_period: 30s
+    shm_size: "512mb"          # 9 cámaras necesitan más memoria compartida
+    # Aceleración por hardware (Synology/PC con iGPU Intel).
+    # Si tu NAS NO tiene /dev/dri, COMENTA el bloque devices completo.
+    devices:
+      - /dev/dri/renderD128
+    volumes:
+      - ./config:/config
+      - ./storage:/media/frigate          # ← APUNTA AL DISCO EXTERNO (ver .env / README)
+      - /etc/localtime:/etc/localtime:ro
+      - type: tmpfs                        # buffer en RAM para reducir desgaste del disco
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000                 # 1 GB
+    ports:
+      - "8971:8971"     # UI web autenticada (usar esta)
+      - "5000:5000"     # UI/API interna (sin auth; NO exponer a internet)
+      - "8554:8554"     # RTSP restream
+      - "8555:8555/tcp" # WebRTC
+      - "8555:8555/udp"
+    environment:
+      FRIGATE_RTSP_PASSWORD: "${RTSP_PASSWORD:-changeme}"
+      TZ: "${TZ:-America/Santiago}"
+    depends_on:
+      - mqtt
+
+  # ─────────────────────────────────────────────────────────────
+  # disk-janitor — BUCLE de borrado por espacio (tu requisito)
+  # Mantiene el disco externo bajo un umbral borrando lo más antiguo
+  # ─────────────────────────────────────────────────────────────
+  disk-janitor:
+    container_name: onvifrec-janitor
+    image: alpine:3.20
+    restart: unless-stopped
+    volumes:
+      - ./storage:/media/frigate           # mismo disco externo que Frigate
+      - ./janitor/disk-janitor.sh:/disk-janitor.sh:ro
+    environment:
+      MAX_USAGE: "${JANITOR_MAX_USAGE:-90}"      # % de uso que dispara el reciclaje
+      TARGET_USAGE: "${JANITOR_TARGET_USAGE:-85}" # % al que se baja tras limpiar
+      CHECK_INTERVAL: "${JANITOR_INTERVAL:-60}"   # segundos entre chequeos
+    command: ["sh", "/disk-janitor.sh"]
+
+  # ─────────────────────────────────────────────────────────────
+  # MQTT (Mosquitto) — bus de eventos para notificaciones/HA
+  # ─────────────────────────────────────────────────────────────
+  mqtt:
+    container_name: onvifrec-mqtt
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    volumes:
+      - ./mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mqtt/data:/mosquitto/data
+    ports:
+      - "1883:1883"
