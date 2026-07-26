@@ -88,6 +88,40 @@ rtsp://admin:PASSWORD@IP:554/live/ch00_0
 
 ---
 
+## 🔎 Buscar cámaras automáticamente (discover-cams)
+
+El proyecto incluye un descubridor que encuentra las cámaras y **genera el bloque de config listo para pegar**. Tres modos:
+
+### A) Con Docker (recomendado, funciona igual en Synology)
+```bash
+# WS-Discovery (multicast) — encuentra dispositivos ONVIF
+docker compose run --rm discover
+
+# Escaneo por rango de IPs (más fiable con XMEye)
+docker compose run --rm discover --scan 192.168.1.0/24
+
+# Escaneo + prueba real de URLs RTSP (detecta el formato correcto con ffprobe)
+docker compose run --rm discover --scan 192.168.1.0/24 --user admin --password TUPASS --probe
+
+# IPs concretas
+docker compose run --rm discover --hosts 192.168.1.101,192.168.1.102 --user admin --password TUPASS --probe
+```
+
+### B) Directo con Python (si lo tienes instalado)
+```bash
+python3 tools/discover-cams.py --scan 192.168.1.0/24 --user admin --password TUPASS --probe
+```
+
+### Qué hace
+1. **WS-Discovery** (multicast 239.255.255.250) para hallar dispositivos ONVIF.
+2. **Escaneo de puertos** (554/8899/80/8000) en el rango que le des.
+3. **Prueba de URLs RTSP** con los formatos típicos (XMEye, Dahua, Hikvision, genéricos) usando `ffprobe` y detecta cuál responde (`--probe`).
+4. **Genera el bloque `go2rtc:` + `cameras:`** listo para copiar en `config/config.yml`.
+
+> Sugerencia: sustituye la contraseña del bloque generado por `{FRIGATE_RTSP_PASSWORD}` y ponla en `.env` para no dejarla en texto plano.
+
+---
+
 ## Ajustar el bucle de borrado (disco 500 GB – 4 TB)
 
 En `.env`:

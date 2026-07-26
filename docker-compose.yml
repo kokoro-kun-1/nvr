@@ -50,6 +50,20 @@ services:
     command: ["sh", "/disk-janitor.sh"]
 
   # ─────────────────────────────────────────────────────────────
+  # discover — Descubridor de cámaras ONVIF/XMEye (bajo demanda)
+  # NO arranca con "up -d". Ejecútalo cuando quieras buscar cámaras:
+  #   docker compose run --rm discover --scan 192.168.1.0/24 --user admin --password xxx --probe
+  # Usa la red del host para poder escanear la LAN y WS-Discovery.
+  # ─────────────────────────────────────────────────────────────
+  discover:
+    image: python:3.12-slim
+    profiles: ["tools"]        # excluido de "up -d"; solo con "run"/"--profile tools"
+    network_mode: host
+    volumes:
+      - ./tools:/tools:ro
+    entrypoint: ["python3", "/tools/discover-cams.py"]
+
+  # ─────────────────────────────────────────────────────────────
   # MQTT (Mosquitto) — bus de eventos para notificaciones/HA
   # ─────────────────────────────────────────────────────────────
   mqtt:
