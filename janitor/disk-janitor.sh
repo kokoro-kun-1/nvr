@@ -58,7 +58,8 @@ while true; do
 
       # Archivo .mp4 más antiguo (por mtime). Estructura Frigate:
       #   YYYY-MM-DD/HH/<camara>/MM.SS.mp4
-      OLDEST="$(find "$REC_DIR" -type f -name '*.mp4' -printf '%T@ %p\n' 2>/dev/null \
+      # Nota: BusyBox (Alpine) NO soporta 'find -printf'; usamos 'stat -c'.
+      OLDEST="$(find "$REC_DIR" -type f -name '*.mp4' -exec stat -c '%Y %n' {} + 2>/dev/null \
                 | sort -n | head -1 | cut -d' ' -f2-)"
 
       if [ -z "$OLDEST" ]; then
@@ -70,7 +71,8 @@ while true; do
     done
 
     # Elimina carpetas vacías que quedan tras borrar segmentos
-    find "$REC_DIR" -type d -empty -delete 2>/dev/null
+    # (-mindepth 1 evita borrar la propia carpeta REC_DIR)
+    find "$REC_DIR" -mindepth 1 -type d -empty -delete 2>/dev/null
 
     log "Reciclaje completado. Archivos borrados: ${DELETED}. Uso actual: $(get_usage)%."
   fi
