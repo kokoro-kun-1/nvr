@@ -2,6 +2,8 @@
 
 Sistema CCTV/NVR self-hosted para **9 cámaras ONVIF (XMEye)** basado en **Frigate**, corriendo en **Docker** y compatible con **Synology**. Graba 24/7 en un **disco externo USB/eSATA** en **bucle infinito**: cuando el disco se llena, borra automáticamente la grabación más antigua. Incluye detección de **movimiento** y de **audio (ruidos fuertes)**.
 
+> 📖 **[MANUAL DE USO COMPLETO → MANUAL.md](MANUAL.md)** — instalación, uso diario, grabaciones, solución de problemas.
+
 ---
 
 ## ¿Qué hace y en qué se basa?
