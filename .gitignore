@@ -9,4 +9,3 @@ mqtt/data/
 config/*.db
 config/*.db-*
 config/model_cache/
-config/*.yml.bak

@@ -88,26 +88,6 @@ rtsp://admin:PASSWORD@IP:554/live/ch00_0
 
 ---
 
-## 🖥️ Panel de gestión de cámaras (lo más fácil)
-
-En vez de editar YAML a mano, usa el **panel web con un botón por cámara**:
-
-# 👉 http://IP_DEL_NAS:5001
-
-Desde ahí puedes, con un clic:
-- **➕ Agregar cámara** — elige el tipo (XMEye, Dahua, Hikvision…), pon IP/usuario/contraseña y la URL RTSP se genera sola.
-- **🧪 Probar** — verifica que la cámara conecta (con ffprobe) antes de guardar.
-- **✏️ Editar** — cambia cualquier cámara existente.
-- **🗑️ Borrar** — elimina una cámara.
-- **🔎 Buscar cámaras en la red** — escanea la LAN.
-- **🔄 Aplicar cambios** — reinicia Frigate para que tome la nueva config.
-
-El panel escribe `config/config.yml` por ti (haciendo backup en `config.yml.bak`) y **preserva** el resto de la configuración (audio, grabación, retención). No necesitas tocar YAML nunca.
-
-> El servicio `manager` arranca junto al NVR con `docker compose up -d`.
-
----
-
 ## 🔎 Buscar cámaras automáticamente (discover-cams)
 
 El proyecto incluye un descubridor que encuentra las cámaras y **genera el bloque de config listo para pegar**. Tres modos:

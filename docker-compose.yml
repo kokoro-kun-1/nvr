@@ -50,26 +50,6 @@ services:
     command: ["sh", "/disk-janitor.sh"]
 
   # ─────────────────────────────────────────────────────────────
-  # manager — Panel web para gestionar cámaras (un botón por cámara)
-  # UI en http://IP:5001  ->  agregar/editar/probar/borrar cámaras
-  # Escribe config/config.yml y reinicia Frigate por ti.
-  # ─────────────────────────────────────────────────────────────
-  manager:
-    container_name: onvifrec-manager
-    build: ./manager
-    restart: unless-stopped
-    volumes:
-      - ./config:/config                          # lee/escribe config.yml
-      - ./tools:/tools:ro                         # usa discover-cams.py
-      - /var/run/docker.sock:/var/run/docker.sock # para reiniciar Frigate
-    ports:
-      - "5001:5001"
-    environment:
-      FRIGATE_CONFIG: "/config/config.yml"
-      FRIGATE_CONTAINER: "onvifrec-frigate"
-      RTSP_PASSWORD: "${RTSP_PASSWORD:-changeme}"
-
-  # ─────────────────────────────────────────────────────────────
   # discover — Descubridor de cámaras ONVIF/XMEye (bajo demanda)
   # NO arranca con "up -d". Ejecútalo cuando quieras buscar cámaras:
   #   docker compose run --rm discover --scan 192.168.1.0/24 --user admin --password xxx --probe

@@ -38,21 +38,6 @@ services:
       CHECK_INTERVAL: "10"
     command: ["sh", "/disk-janitor.sh"]
 
-  manager:
-    container_name: onvifrec-manager
-    build: ./manager
-    restart: unless-stopped
-    volumes:
-      - ./config:/config
-      - ./tools:/tools:ro
-      - /var/run/docker.sock:/var/run/docker.sock
-    ports:
-      - "5001:5001"
-    environment:
-      FRIGATE_CONFIG: "/config/config.yml"
-      FRIGATE_CONTAINER: "onvifrec-frigate"
-      RTSP_PASSWORD: "${RTSP_PASSWORD:-changeme}"
-
   mqtt:
     container_name: onvifrec-mqtt
     image: eclipse-mosquitto:2
